@@ -211,6 +211,7 @@ export function ConfigPanel({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="none">{t.config.noMark}</SelectItem>
             <SelectItem value="persistent">{t.config.persistentMark}</SelectItem>
             <SelectItem value="latest">{t.config.latestOnly}</SelectItem>
           </SelectContent>

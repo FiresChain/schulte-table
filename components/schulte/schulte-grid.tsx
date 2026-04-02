@@ -38,11 +38,11 @@ export function SchulteGrid({
             'border border-border hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/50',
             gridSize <= 4 ? 'text-2xl sm:text-3xl' : gridSize <= 6 ? 'text-lg sm:text-xl' : 'text-sm sm:text-base',
             {
-              'bg-secondary text-secondary-foreground hover:bg-secondary/80': !cell.isCorrect && !cell.isMarked && !cell.isError,
-              'bg-primary text-primary-foreground scale-95': cell.isMarked && !cell.isCorrect,
-              'bg-primary/20 text-primary border-primary/30': cell.isCorrect,
+              'bg-secondary text-secondary-foreground hover:bg-secondary/80': !cell.isMarked && !cell.isError,
+              'bg-primary/15 text-primary border-primary/40 scale-95': cell.isMarked,
               'bg-destructive/20 text-destructive border-destructive animate-shake': cell.isError,
-              'cursor-not-allowed opacity-50': disabled || cell.isCorrect,
+              'cursor-default': cell.isCorrect && !masked,
+              'cursor-not-allowed opacity-50': disabled && !cell.isCorrect,
               'hover:border-border': masked,
             }
           )}

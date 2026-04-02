@@ -1,6 +1,6 @@
 export type ContentMode = 'numbers' | 'uppercase' | 'lowercase' | 'custom';
 export type TimingMode = 'countup' | 'countdown';
-export type MarkingMode = 'persistent' | 'latest';
+export type MarkingMode = 'persistent' | 'latest' | 'none';
 
 export interface TrainingConfig {
   contentMode: ContentMode;

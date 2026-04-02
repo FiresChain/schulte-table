@@ -196,7 +196,11 @@ export function useSchulteTraining(config: TrainingConfig) {
         setCells((prev) =>
           prev.map((c, i) => {
             if (i === cellIndex) {
-              return { ...c, isCorrect: true, isMarked: true };
+              return {
+                ...c,
+                isCorrect: true,
+                isMarked: config.markingMode !== 'none',
+              };
             }
             if (config.markingMode === 'latest') {
               return { ...c, isMarked: false };

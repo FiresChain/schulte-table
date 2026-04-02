@@ -72,6 +72,7 @@ type TranslationMap = {
     countdownDuration: string;
     seconds: string;
     markingMode: string;
+    noMark: string;
     persistentMark: string;
     latestOnly: string;
     memorizationMode: string;
@@ -162,6 +163,7 @@ const translations: Record<Language, TranslationMap> = {
       countdownDuration: 'Countdown Duration',
       seconds: 'seconds',
       markingMode: 'Marking Mode',
+      noMark: 'No Mark',
       persistentMark: 'Persistent Mark',
       latestOnly: 'Latest Only',
       memorizationMode: 'Allow Memorization',
@@ -250,6 +252,7 @@ const translations: Record<Language, TranslationMap> = {
       countdownDuration: '倒计时时长',
       seconds: '秒',
       markingMode: '标记模式',
+      noMark: '无标记',
       persistentMark: '持续标记',
       latestOnly: '仅标记最新',
       memorizationMode: '允许记忆',
