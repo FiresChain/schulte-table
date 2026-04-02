@@ -93,6 +93,15 @@ export function useSchulteTraining(config: TrainingConfig) {
     }, 100);
   }, [clearTimer, config.countdownDuration, config.timingMode]);
 
+  const isPlayable = useCallback(() => {
+    if (config.contentMode !== 'custom') return true;
+    const totalCells = config.gridSize * config.gridSize;
+    return (
+      config.customContent.length === totalCells &&
+      new Set(config.customContent).size === totalCells
+    );
+  }, [config.contentMode, config.customContent, config.gridSize]);
+
   // Clear timer on unmount
   useEffect(() => {
     return () => {
@@ -159,11 +168,23 @@ export function useSchulteTraining(config: TrainingConfig) {
 
   const handleCellClick = useCallback(
     (cellIndex: number) => {
-      if (status !== 'running' && status !== 'memorizing') return;
+      if (!isPlayable()) return;
+
+      if (status === 'idle') {
+        if (!config.allowMemory) {
+          setStatus('running');
+          startTimer();
+          return;
+        }
+      } else if (status !== 'running' && status !== 'memorizing') {
+        return;
+      }
 
       const cell = cells[cellIndex];
       const expectedValue = orderedContent[currentTarget];
-      const shouldStartTimer = status === 'memorizing' && currentTarget === 0;
+      const shouldStartTimer =
+        (status === 'memorizing' || (status === 'idle' && config.allowMemory)) &&
+        currentTarget === 0;
 
       if (cell.value === expectedValue) {
         if (shouldStartTimer) {
@@ -214,7 +235,17 @@ export function useSchulteTraining(config: TrainingConfig) {
         }, 300);
       }
     },
-    [status, cells, orderedContent, currentTarget, config.markingMode, startTimer, clearTimer]
+    [
+      status,
+      cells,
+      orderedContent,
+      currentTarget,
+      config.allowMemory,
+      config.markingMode,
+      startTimer,
+      clearTimer,
+      isPlayable,
+    ]
   );
 
   const stopTraining = useCallback(() => {

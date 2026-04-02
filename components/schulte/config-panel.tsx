@@ -217,35 +217,22 @@ export function ConfigPanel({
         </Select>
       </div>
 
-      <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4">
-        <div className="space-y-1">
-          <div className="font-medium">{t.config.memorizationMode}</div>
-          <p className="text-sm text-muted-foreground">{t.config.memorizationDescription}</p>
-        </div>
-        <div className="rounded-lg border border-border bg-secondary p-1">
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              size="sm"
-              variant={config.allowMemory ? 'default' : 'ghost'}
-              className="min-w-16"
-              disabled={disabled}
-              onClick={() => onConfigChange({ allowMemory: true })}
-            >
-              {t.config.memorizationOn}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={!config.allowMemory ? 'default' : 'ghost'}
-              className="min-w-16"
-              disabled={disabled}
-              onClick={() => onConfigChange({ allowMemory: false })}
-            >
-              {t.config.memorizationOff}
-            </Button>
-          </div>
-        </div>
+      <div className="space-y-2">
+        <Label className="text-sm text-muted-foreground">{t.config.memorizationMode}</Label>
+        <Select
+          value={String(config.allowMemory)}
+          onValueChange={(value) => onConfigChange({ allowMemory: value === 'true' })}
+          disabled={disabled}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="true">{t.config.memorizationOn}</SelectItem>
+            <SelectItem value="false">{t.config.memorizationOff}</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-sm text-muted-foreground">{t.config.memorizationDescription}</p>
       </div>
 
       {config.contentMode === 'custom' && (

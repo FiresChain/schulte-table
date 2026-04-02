@@ -2,7 +2,6 @@
 
 import { useEffect, useCallback } from 'react';
 import {
-  Play,
   Settings,
   History,
   BarChart3,
@@ -82,7 +81,7 @@ export function SchultePlayground({
   } = useSchulteTraining(config);
 
   const t = getCopy(locale);
-  const isTraining = status === 'running' || status === 'memorizing';
+  const isTraining = status === 'running';
   const isCompleted = status === 'completed' || status === 'timeout';
   const isIdle = status === 'idle';
   const isMasked = isIdle && !config.allowMemory;
@@ -223,32 +222,13 @@ export function SchultePlayground({
             />
           )}
 
-          {status === 'memorizing' && (
-            <div className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-center text-sm text-primary">
-              <div className="font-medium">{t.playground.memorizingTitle}</div>
-              <div className="text-primary/80">{t.playground.memorizingDescription}</div>
-            </div>
-          )}
-
           <SchulteGrid
             cells={cells}
             gridSize={config.gridSize}
             onCellClick={handleCellClick}
-            disabled={!isTraining}
+            disabled={isCompleted}
             masked={isMasked}
           />
-
-          {isIdle && (
-            <Button
-              size="lg"
-              onClick={startTraining}
-              disabled={!isCustomValid}
-              className="gap-2 text-lg px-8 py-6"
-            >
-              <Play className="w-5 h-5" />
-              {t.playground.startTraining}
-            </Button>
-          )}
 
           {isTraining && (
             <Button
