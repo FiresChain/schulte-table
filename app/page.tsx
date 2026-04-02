@@ -23,7 +23,7 @@ type SheetType = 'settings' | 'history' | 'plan' | null;
 export default function SchulteTablePage() {
   const [openSheet, setOpenSheet] = useState<SheetType>(null);
   const [isThemeReady, setIsThemeReady] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   const {
     config,
@@ -59,8 +59,8 @@ export default function SchulteTablePage() {
   );
 
   const toggleTheme = useCallback(() => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-  }, [resolvedTheme, setTheme]);
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  }, [theme, setTheme]);
 
   const toggleLanguage = useCallback(() => {
     updateLocale(locale === 'en' ? 'zh-CN' : 'en');
@@ -89,7 +89,7 @@ export default function SchulteTablePage() {
         configLabel={configLabel}
         totalRuns={filteredHistory.length}
         locale={locale}
-        theme={isThemeReady && resolvedTheme === 'dark' ? 'dark' : 'light'}
+        theme={isThemeReady && theme === 'dark' ? 'dark' : 'light'}
         onToggleTheme={toggleTheme}
         onToggleLanguage={toggleLanguage}
       />
@@ -121,6 +121,9 @@ export default function SchulteTablePage() {
         <SheetContent side="right" className="w-full sm:max-w-lg">
           <Tabs defaultValue={openSheet === 'plan' ? 'plan' : 'history'} className="flex flex-col h-full">
             <SheetHeader className="pb-0">
+              <SheetTitle className="sr-only">
+                {openSheet === 'plan' ? t.page.analyticsTab : t.page.historyTab}
+              </SheetTitle>
               <div className="flex items-center justify-between">
                 <TabsList className="grid grid-cols-2 w-fit">
                   <TabsTrigger value="history">{t.page.historyTab}</TabsTrigger>
