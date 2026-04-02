@@ -17,6 +17,7 @@ node_modules
 .turbo/
 coverage/
 dist/
+out/
 .eslintcache
 *.log
 *.tsbuildinfo
