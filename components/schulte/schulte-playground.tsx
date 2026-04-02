@@ -14,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { SchulteGrid } from './schulte-grid';
 import { TrainingHUD } from './training-hud';
-import { ResultBanner } from './result-banner';
 import { useSchulteTraining } from '@/hooks/use-schulte-training';
 import { cn } from '@/lib/utils';
 import { getCopy, type Language } from '@/lib/translations';
@@ -42,6 +41,7 @@ interface SchultePlaygroundProps {
   totalRuns: number;
   locale: Language;
   theme: 'light' | 'dark';
+  resetVersion: number;
 }
 
 function formatTime(seconds: number): string {
@@ -63,6 +63,7 @@ export function SchultePlayground({
   totalRuns,
   locale,
   theme,
+  resetVersion,
 }: SchultePlaygroundProps) {
   const {
     cells,
@@ -73,7 +74,6 @@ export function SchultePlayground({
     remainingTime,
     orderedContent,
     isNewRecord,
-    startTraining,
     handleCellClick,
     stopTraining,
     resetBoard,
@@ -110,14 +110,16 @@ export function SchultePlayground({
     }
   }, [status, elapsedTime, errorCount, config, onSaveResult, currentBest, setNewRecord]);
 
-  const handleRestart = useCallback(() => {
-    startTraining();
-  }, [startTraining]);
-
   const isCustomValid =
     config.contentMode !== 'custom' ||
     (config.customContent.length === config.gridSize * config.gridSize &&
       new Set(config.customContent).size === config.customContent.length);
+
+  useEffect(() => {
+    if (resetVersion > 0) {
+      resetBoard();
+    }
+  }, [resetBoard, resetVersion]);
 
   return (
     <div
@@ -248,18 +250,6 @@ export function SchultePlayground({
             </p>
           )}
 
-          {isCompleted && (
-            <ResultBanner
-              isSuccess={status === 'completed'}
-              isTimeout={status === 'timeout'}
-              elapsedTime={elapsedTime}
-              errorCount={errorCount}
-              isNewRecord={isNewRecord}
-              onRestart={handleRestart}
-              onReset={resetBoard}
-              locale={locale}
-            />
-          )}
         </div>
       </div>
 

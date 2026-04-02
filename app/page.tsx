@@ -23,6 +23,8 @@ type SheetType = 'settings' | 'history' | 'plan' | null;
 export default function SchulteTablePage() {
   const [openSheet, setOpenSheet] = useState<SheetType>(null);
   const [isThemeReady, setIsThemeReady] = useState(false);
+  const [resetVersion, setResetVersion] = useState(0);
+  const [shouldResetOnClose, setShouldResetOnClose] = useState(false);
   const { theme, setTheme } = useTheme();
 
   const {
@@ -54,9 +56,24 @@ export default function SchulteTablePage() {
   const handleSaveResult = useCallback(
     (result: Parameters<typeof saveResult>[0]) => {
       saveResult(result);
+      setOpenSheet('history');
+      setShouldResetOnClose(true);
     },
     [saveResult]
   );
+
+  const handleDataSheetChange = useCallback((open: boolean) => {
+    if (open) {
+      setOpenSheet(openSheet ?? 'history');
+      return;
+    }
+
+    setOpenSheet(null);
+    if (shouldResetOnClose) {
+      setResetVersion((value) => value + 1);
+      setShouldResetOnClose(false);
+    }
+  }, [openSheet, shouldResetOnClose]);
 
   const toggleTheme = useCallback(() => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -92,6 +109,7 @@ export default function SchulteTablePage() {
         theme={isThemeReady && theme === 'dark' ? 'dark' : 'light'}
         onToggleTheme={toggleTheme}
         onToggleLanguage={toggleLanguage}
+        resetVersion={resetVersion}
       />
 
       <Sheet open={openSheet === 'settings'} onOpenChange={(open) => setOpenSheet(open ? 'settings' : null)}>
@@ -117,7 +135,7 @@ export default function SchulteTablePage() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={openSheet === 'history' || openSheet === 'plan'} onOpenChange={(open) => setOpenSheet(open ? openSheet : null)}>
+      <Sheet open={openSheet === 'history' || openSheet === 'plan'} onOpenChange={handleDataSheetChange}>
         <SheetContent side="right" className="w-full sm:max-w-lg">
           <Tabs defaultValue={openSheet === 'plan' ? 'plan' : 'history'} className="flex flex-col h-full">
             <SheetHeader className="pb-0">
