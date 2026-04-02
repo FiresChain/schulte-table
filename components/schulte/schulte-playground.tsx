@@ -84,6 +84,8 @@ export function SchultePlayground({
   const t = getCopy(locale);
   const isTraining = status === 'running' || status === 'memorizing';
   const isCompleted = status === 'completed' || status === 'timeout';
+  const isIdle = status === 'idle';
+  const isMasked = isIdle && !config.allowMemory;
 
   useEffect(() => {
     if (status === 'completed' || status === 'timeout') {
@@ -201,51 +203,15 @@ export function SchultePlayground({
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 w-full">
-        {status === 'idle' && cells.length === 0 && (
-          <div className="flex flex-col items-center gap-8 animate-in fade-in-0 duration-500">
-            <div className="text-center">
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-2">
-                {t.playground.title}
-              </h1>
-              <p className="text-muted-foreground">{t.playground.subtitle}</p>
-            </div>
-
-            <div
-              className="grid gap-2 opacity-30"
-              style={{
-                gridTemplateColumns: `repeat(${config.gridSize}, minmax(0, 1fr))`,
-                maxWidth: `${config.gridSize * 60}px`,
-              }}
-            >
-              {Array.from({ length: config.gridSize * config.gridSize }).map((_, i) => (
-                <div
-                  key={i}
-                  className="aspect-square bg-secondary rounded-md"
-                  style={{ width: '50px', height: '50px' }}
-                />
-              ))}
-            </div>
-
-            <Button
-              size="lg"
-              onClick={startTraining}
-              disabled={!isCustomValid}
-              className="gap-2 text-lg px-8 py-6"
-            >
-              <Play className="w-5 h-5" />
-              {t.playground.startTraining}
-            </Button>
-
-            {!isCustomValid && (
-              <p className="text-sm text-destructive">
-                {t.playground.customContentInvalid} ({config.gridSize * config.gridSize} unique items required)
-              </p>
-            )}
+        <div className="flex flex-col items-center gap-6 animate-in fade-in-0 duration-300">
+          <div className="text-center max-w-xl">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-2">
+              {t.playground.title}
+            </h1>
+            <p className="text-muted-foreground">{t.playground.subtitle}</p>
           </div>
-        )}
 
-        {isTraining && (
-          <div className="flex flex-col items-center gap-4 animate-in fade-in-0 duration-300">
+          {(isTraining || isCompleted) && (
             <TrainingHUD
               status={status}
               currentTarget={currentTarget}
@@ -255,45 +221,66 @@ export function SchultePlayground({
               remainingTime={remainingTime}
               timingMode={config.timingMode}
             />
+          )}
 
-            {status === 'memorizing' && (
-              <div className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-center text-sm text-primary">
-                <div className="font-medium">{t.playground.memorizingTitle}</div>
-                <div className="text-primary/80">{t.playground.memorizingDescription}</div>
-              </div>
-            )}
+          {status === 'memorizing' && (
+            <div className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-center text-sm text-primary">
+              <div className="font-medium">{t.playground.memorizingTitle}</div>
+              <div className="text-primary/80">{t.playground.memorizingDescription}</div>
+            </div>
+          )}
 
-            <SchulteGrid
-              cells={cells}
-              gridSize={config.gridSize}
-              onCellClick={handleCellClick}
-              disabled={false}
-            />
+          <SchulteGrid
+            cells={cells}
+            gridSize={config.gridSize}
+            onCellClick={handleCellClick}
+            disabled={!isTraining}
+            masked={isMasked}
+          />
 
+          {isIdle && (
+            <Button
+              size="lg"
+              onClick={startTraining}
+              disabled={!isCustomValid}
+              className="gap-2 text-lg px-8 py-6"
+            >
+              <Play className="w-5 h-5" />
+              {t.playground.startTraining}
+            </Button>
+          )}
+
+          {isTraining && (
             <Button
               variant="ghost"
               size="sm"
               onClick={stopTraining}
-              className="mt-4 text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="w-4 h-4 mr-1" />
               {t.playground.stop}
             </Button>
-          </div>
-        )}
+          )}
 
-        {isCompleted && (
-          <ResultBanner
-            isSuccess={status === 'completed'}
-            isTimeout={status === 'timeout'}
-            elapsedTime={elapsedTime}
-            errorCount={errorCount}
-            isNewRecord={isNewRecord}
-            onRestart={handleRestart}
-            onReset={resetBoard}
-            locale={locale}
-          />
-        )}
+          {!isCustomValid && (
+            <p className="text-sm text-destructive">
+              {t.playground.customContentInvalid} ({config.gridSize * config.gridSize} unique items required)
+            </p>
+          )}
+
+          {isCompleted && (
+            <ResultBanner
+              isSuccess={status === 'completed'}
+              isTimeout={status === 'timeout'}
+              elapsedTime={elapsedTime}
+              errorCount={errorCount}
+              isNewRecord={isNewRecord}
+              onRestart={handleRestart}
+              onReset={resetBoard}
+              locale={locale}
+            />
+          )}
+        </div>
       </div>
 
       {isTraining && (

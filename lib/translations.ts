@@ -76,6 +76,8 @@ type TranslationMap = {
     latestOnly: string;
     memorizationMode: string;
     memorizationDescription: string;
+    memorizationOn: string;
+    memorizationOff: string;
     customContent: string;
     loadPreset: string;
     contentHelp: string;
@@ -164,6 +166,8 @@ const translations: Record<Language, TranslationMap> = {
       latestOnly: 'Latest Only',
       memorizationMode: 'Allow Memorization',
       memorizationDescription: 'Show the board before timing starts. The timer begins on the first correct tap.',
+      memorizationOn: 'Allowed',
+      memorizationOff: 'Blocked',
       customContent: 'Custom Content',
       loadPreset: 'Load Preset',
       contentHelp: 'Content (one per line, need {count} unique items)',
@@ -250,6 +254,8 @@ const translations: Record<Language, TranslationMap> = {
       latestOnly: '仅标记最新',
       memorizationMode: '允许记忆',
       memorizationDescription: '先展示棋盘再开始计时，点击第一个正确目标时开始计时。',
+      memorizationOn: '允许',
+      memorizationOff: '遮挡',
       customContent: '自定义内容',
       loadPreset: '加载预设',
       contentHelp: '内容列表（每行一个，需要 {count} 个不重复项目）',

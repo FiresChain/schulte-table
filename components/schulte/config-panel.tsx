@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -223,11 +222,30 @@ export function ConfigPanel({
           <div className="font-medium">{t.config.memorizationMode}</div>
           <p className="text-sm text-muted-foreground">{t.config.memorizationDescription}</p>
         </div>
-        <Switch
-          checked={config.allowMemory}
-          onCheckedChange={(checked) => onConfigChange({ allowMemory: checked })}
-          disabled={disabled}
-        />
+        <div className="rounded-lg border border-border bg-secondary p-1">
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={config.allowMemory ? 'default' : 'ghost'}
+              className="min-w-16"
+              disabled={disabled}
+              onClick={() => onConfigChange({ allowMemory: true })}
+            >
+              {t.config.memorizationOn}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={!config.allowMemory ? 'default' : 'ghost'}
+              className="min-w-16"
+              disabled={disabled}
+              onClick={() => onConfigChange({ allowMemory: false })}
+            >
+              {t.config.memorizationOff}
+            </Button>
+          </div>
+        </div>
       </div>
 
       {config.contentMode === 'custom' && (

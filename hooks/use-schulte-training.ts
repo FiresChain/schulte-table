@@ -38,6 +38,22 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
+function buildBoard(config: TrainingConfig): { content: string[]; cells: CellState[] } {
+  const content = generateContent(config);
+  const shuffled = shuffleArray(content);
+
+  return {
+    content,
+    cells: shuffled.map((value, index) => ({
+      value,
+      index,
+      isCorrect: false,
+      isMarked: false,
+      isError: false,
+    })),
+  };
+}
+
 export function useSchulteTraining(config: TrainingConfig) {
   const [cells, setCells] = useState<CellState[]>([]);
   const [status, setStatus] = useState<TrainingStatus>('idle');
@@ -91,20 +107,42 @@ export function useSchulteTraining(config: TrainingConfig) {
     }
   }, [config.countdownDuration, status]);
 
+  useEffect(() => {
+    if (status !== 'idle') return;
+
+    const preview = buildBoard(config);
+    setOrderedContent(preview.content);
+    setCells(preview.cells);
+    setCurrentTarget(0);
+    setErrorCount(0);
+    setElapsedTime(0);
+    setIsNewRecord(false);
+  }, [
+    config.allowMemory,
+    config.contentMode,
+    config.countdownDuration,
+    config.customContent,
+    config.gridSize,
+    config.markingMode,
+    config.timingMode,
+    status,
+  ]);
+
   const startTraining = useCallback(() => {
-    const content = generateContent(config);
-    const shuffled = shuffleArray(content);
-    
-    setOrderedContent(content);
-    setCells(
-      shuffled.map((value, index) => ({
-        value,
-        index,
-        isCorrect: false,
-        isMarked: false,
-        isError: false,
-      }))
-    );
+    const nextBoard = status === 'idle' && cells.length > 0
+      ? {
+          content: orderedContent,
+          cells: cells.map((cell) => ({
+            ...cell,
+            isCorrect: false,
+            isMarked: false,
+            isError: false,
+          })),
+        }
+      : buildBoard(config);
+
+    setOrderedContent(nextBoard.content);
+    setCells(nextBoard.cells);
     setCurrentTarget(0);
     setErrorCount(0);
     setElapsedTime(0);
@@ -117,7 +155,7 @@ export function useSchulteTraining(config: TrainingConfig) {
     if (!config.allowMemory) {
       startTimer();
     }
-  }, [clearTimer, config, startTimer]);
+  }, [cells, clearTimer, config, orderedContent, startTimer, status]);
 
   const handleCellClick = useCallback(
     (cellIndex: number) => {
@@ -180,30 +218,32 @@ export function useSchulteTraining(config: TrainingConfig) {
   );
 
   const stopTraining = useCallback(() => {
+    const preview = buildBoard(config);
     clearTimer();
-    setCells([]);
+    setCells(preview.cells);
     setStatus('idle');
     setCurrentTarget(0);
     setErrorCount(0);
     setElapsedTime(0);
     setRemainingTime(config.countdownDuration);
-    setOrderedContent([]);
+    setOrderedContent(preview.content);
     setIsNewRecord(false);
     startTimeRef.current = 0;
   }, [clearTimer, config.countdownDuration]);
 
   const resetBoard = useCallback(() => {
+    const preview = buildBoard(config);
     clearTimer();
-    setCells([]);
+    setCells(preview.cells);
     setStatus('idle');
     setCurrentTarget(0);
     setErrorCount(0);
     setElapsedTime(0);
     setRemainingTime(config.countdownDuration);
-    setOrderedContent([]);
+    setOrderedContent(preview.content);
     setIsNewRecord(false);
     startTimeRef.current = 0;
-  }, [clearTimer, config.countdownDuration]);
+  }, [clearTimer, config]);
 
   const setNewRecord = useCallback((value: boolean) => {
     setIsNewRecord(value);
