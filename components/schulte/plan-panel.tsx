@@ -2,10 +2,12 @@
 
 import { useMemo } from 'react';
 import { Calendar, TrendingUp, CheckCircle, XCircle, BarChart3 } from 'lucide-react';
+import { getCopy, type Language } from '@/lib/translations';
 import type { TrainingResult, DailyStats } from '@/lib/schulte-types';
 
 interface PlanPanelProps {
   history: TrainingResult[];
+  locale: Language;
 }
 
 function formatTime(seconds: number): string {
@@ -51,7 +53,8 @@ function getHeatmapIntensity(count: number, maxCount: number): string {
   return 'bg-primary';
 }
 
-export function PlanPanel({ history }: PlanPanelProps) {
+export function PlanPanel({ history, locale }: PlanPanelProps) {
+  const t = getCopy(locale);
   const dailyStats = useMemo(() => getDailyStats(history), [history]);
 
   const summaryStats = useMemo(() => {
@@ -82,35 +85,34 @@ export function PlanPanel({ history }: PlanPanelProps) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
         <BarChart3 className="w-12 h-12 mb-4 opacity-50" />
-        <p className="text-lg font-medium">No data to analyze</p>
-        <p className="text-sm mt-1">Complete training sessions to see your progress</p>
+        <p className="text-lg font-medium">{t.analytics.emptyTitle}</p>
+        <p className="text-sm mt-1">{t.analytics.emptyDescription}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      {/* Summary Stats */}
       {summaryStats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <Calendar className="w-4 h-4" />
-              <span>Tracking Days</span>
+              <span>{t.analytics.trackingDays}</span>
             </div>
             <p className="text-2xl font-mono font-bold">{summaryStats.trackingDays}</p>
           </div>
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <TrendingUp className="w-4 h-4" />
-              <span>Total Sessions</span>
+              <span>{t.analytics.totalSessions}</span>
             </div>
             <p className="text-2xl font-mono font-bold">{summaryStats.totalSessions}</p>
           </div>
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <CheckCircle className="w-4 h-4" />
-              <span>Success Rate</span>
+              <span>{t.analytics.successRate}</span>
             </div>
             <p className="text-2xl font-mono font-bold text-primary">
               {summaryStats.successRate}%
@@ -119,7 +121,7 @@ export function PlanPanel({ history }: PlanPanelProps) {
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <XCircle className="w-4 h-4" />
-              <span>Worst Time</span>
+              <span>{t.analytics.worstTime}</span>
             </div>
             <p className="text-2xl font-mono font-bold text-muted-foreground">
               {summaryStats.worst !== null ? formatTime(summaryStats.worst) : '—'}
@@ -128,28 +130,27 @@ export function PlanPanel({ history }: PlanPanelProps) {
         </div>
       )}
 
-      {/* Calendar Heatmap */}
       <div className="space-y-4">
         <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <Calendar className="w-4 h-4" />
-          Activity Heatmap
+          {t.analytics.activityHeatmap}
         </h3>
         <div className="flex flex-wrap gap-1">
           {dailyStats.slice(0, 90).map((day) => (
             <div
               key={day.date}
               className={`w-4 h-4 rounded-sm ${getHeatmapIntensity(day.count, maxDailyCount)} cursor-pointer group relative`}
-              title={`${day.date}: ${day.count} sessions`}
+              title={`${day.date}: ${day.count} ${t.analytics.sessions}`}
             >
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-10">
                 <div className="bg-popover border border-border rounded-md p-2 text-xs whitespace-nowrap shadow-lg">
                   <p className="font-medium">{day.date}</p>
                   <p className="text-muted-foreground">
-                    {day.count} sessions • {day.successCount} success • {day.timeoutCount} timeout
+                    {day.count} {t.analytics.sessions} • {day.successCount} {t.analytics.success} • {day.timeoutCount} {t.analytics.timeout}
                   </p>
                   {day.best > 0 && (
                     <p className="text-primary">
-                      Best: {formatTime(day.best)} • Avg: {formatTime(day.average)}
+                      {t.analytics.best}: {formatTime(day.best)} • {t.analytics.average}: {formatTime(day.average)}
                     </p>
                   )}
                 </div>
@@ -158,7 +159,7 @@ export function PlanPanel({ history }: PlanPanelProps) {
           ))}
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>Less</span>
+          <span>{t.analytics.less}</span>
           <div className="flex gap-1">
             <div className="w-3 h-3 rounded-sm bg-secondary" />
             <div className="w-3 h-3 rounded-sm bg-primary/25" />
@@ -166,15 +167,14 @@ export function PlanPanel({ history }: PlanPanelProps) {
             <div className="w-3 h-3 rounded-sm bg-primary/75" />
             <div className="w-3 h-3 rounded-sm bg-primary" />
           </div>
-          <span>More</span>
+          <span>{t.analytics.more}</span>
         </div>
       </div>
 
-      {/* Trend Chart (Simple Bar Chart) */}
       <div className="space-y-4">
         <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <TrendingUp className="w-4 h-4" />
-          Daily Performance
+          {t.analytics.dailyPerformance}
         </h3>
         <div className="space-y-2">
           {dailyStats.slice(0, 14).map((day) => {

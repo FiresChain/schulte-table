@@ -1,13 +1,24 @@
 'use client';
 
 import { useEffect, useCallback } from 'react';
-import { Play, Square, RotateCcw, Settings, History, BarChart3, X, Trophy } from 'lucide-react';
+import {
+  Play,
+  Settings,
+  History,
+  BarChart3,
+  X,
+  Trophy,
+  Languages,
+  Moon,
+  Sun,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SchulteGrid } from './schulte-grid';
 import { TrainingHUD } from './training-hud';
 import { ResultBanner } from './result-banner';
 import { useSchulteTraining } from '@/hooks/use-schulte-training';
 import { cn } from '@/lib/utils';
+import { getCopy, type Language } from '@/lib/translations';
 import type { TrainingConfig, BestRecord } from '@/lib/schulte-types';
 
 interface SchultePlaygroundProps {
@@ -26,8 +37,12 @@ interface SchultePlaygroundProps {
   onOpenSettings: () => void;
   onOpenHistory: () => void;
   onOpenPlan: () => void;
+  onToggleTheme: () => void;
+  onToggleLanguage: () => void;
   configLabel: string;
   totalRuns: number;
+  locale: Language;
+  theme: 'light' | 'dark';
 }
 
 function formatTime(seconds: number): string {
@@ -43,8 +58,12 @@ export function SchultePlayground({
   onOpenSettings,
   onOpenHistory,
   onOpenPlan,
+  onToggleTheme,
+  onToggleLanguage,
   configLabel,
   totalRuns,
+  locale,
+  theme,
 }: SchultePlaygroundProps) {
   const {
     cells,
@@ -62,16 +81,15 @@ export function SchultePlayground({
     setNewRecord,
   } = useSchulteTraining(config);
 
-  const isTraining = status === 'running';
+  const t = getCopy(locale);
+  const isTraining = status === 'running' || status === 'memorizing';
   const isCompleted = status === 'completed' || status === 'timeout';
 
-  // Save result when training ends
   useEffect(() => {
     if (status === 'completed' || status === 'timeout') {
       const isSuccess = status === 'completed';
       const isTimeout = status === 'timeout';
 
-      // Check if it's a new record
       if (isSuccess && currentBest) {
         setNewRecord(elapsedTime < currentBest.elapsedTime);
       } else if (isSuccess && !currentBest) {
@@ -95,8 +113,7 @@ export function SchultePlayground({
     startTraining();
   }, [startTraining]);
 
-  // Check if custom content is valid
-  const isCustomValid = 
+  const isCustomValid =
     config.contentMode !== 'custom' ||
     (config.customContent.length === config.gridSize * config.gridSize &&
       new Set(config.customContent).size === config.customContent.length);
@@ -108,13 +125,31 @@ export function SchultePlayground({
         isTraining && 'bg-background'
       )}
     >
-      {/* Floating Controls - Hidden during training */}
       <div
         className={cn(
           'fixed top-4 right-4 z-50 flex items-center gap-2 transition-all duration-300',
           isTraining ? 'opacity-0 pointer-events-none translate-y-[-20px]' : 'opacity-100'
         )}
       >
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleTheme}
+          className="bg-card/80 backdrop-blur-sm border border-border"
+          title={t.page.toggleTheme}
+        >
+          {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onToggleLanguage}
+          className="bg-card/80 backdrop-blur-sm border border-border font-mono text-xs px-3"
+          title={t.page.toggleLanguage}
+        >
+          <Languages className="w-4 h-4" />
+          {locale === 'en' ? '中' : 'EN'}
+        </Button>
         <Button
           variant="ghost"
           size="icon"
@@ -141,7 +176,6 @@ export function SchultePlayground({
         </Button>
       </div>
 
-      {/* Status Bar - Hidden during training */}
       <div
         className={cn(
           'w-full max-w-2xl px-4 pt-8 pb-4 transition-all duration-300',
@@ -153,7 +187,9 @@ export function SchultePlayground({
             <span className="font-mono text-xs bg-secondary px-2 py-1 rounded">
               {configLabel}
             </span>
-            <span>{totalRuns} runs</span>
+            <span>
+              {totalRuns} {t.playground.runs}
+            </span>
           </div>
           {currentBest && (
             <div className="flex items-center gap-2 text-primary">
@@ -164,21 +200,16 @@ export function SchultePlayground({
         </div>
       </div>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 w-full">
-        {/* Idle State - Start Button */}
         {status === 'idle' && cells.length === 0 && (
           <div className="flex flex-col items-center gap-8 animate-in fade-in-0 duration-500">
             <div className="text-center">
               <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-2">
-                Schulte Table
+                {t.playground.title}
               </h1>
-              <p className="text-muted-foreground">
-                Train your peripheral vision and attention
-              </p>
+              <p className="text-muted-foreground">{t.playground.subtitle}</p>
             </div>
 
-            {/* Grid Preview */}
             <div
               className="grid gap-2 opacity-30"
               style={{
@@ -202,18 +233,17 @@ export function SchultePlayground({
               className="gap-2 text-lg px-8 py-6"
             >
               <Play className="w-5 h-5" />
-              Start Training
+              {t.playground.startTraining}
             </Button>
 
             {!isCustomValid && (
               <p className="text-sm text-destructive">
-                Please configure valid custom content ({config.gridSize * config.gridSize} unique items required)
+                {t.playground.customContentInvalid} ({config.gridSize * config.gridSize} unique items required)
               </p>
             )}
           </div>
         )}
 
-        {/* Training State */}
         {isTraining && (
           <div className="flex flex-col items-center gap-4 animate-in fade-in-0 duration-300">
             <TrainingHUD
@@ -226,14 +256,20 @@ export function SchultePlayground({
               timingMode={config.timingMode}
             />
 
+            {status === 'memorizing' && (
+              <div className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-center text-sm text-primary">
+                <div className="font-medium">{t.playground.memorizingTitle}</div>
+                <div className="text-primary/80">{t.playground.memorizingDescription}</div>
+              </div>
+            )}
+
             <SchulteGrid
               cells={cells}
               gridSize={config.gridSize}
               onCellClick={handleCellClick}
-              disabled={!isTraining}
+              disabled={false}
             />
 
-            {/* Minimal Stop Button */}
             <Button
               variant="ghost"
               size="sm"
@@ -241,12 +277,11 @@ export function SchultePlayground({
               className="mt-4 text-muted-foreground hover:text-foreground"
             >
               <X className="w-4 h-4 mr-1" />
-              Stop
+              {t.playground.stop}
             </Button>
           </div>
         )}
 
-        {/* Completed/Timeout State */}
         {isCompleted && (
           <ResultBanner
             isSuccess={status === 'completed'}
@@ -256,11 +291,11 @@ export function SchultePlayground({
             isNewRecord={isNewRecord}
             onRestart={handleRestart}
             onReset={resetBoard}
+            locale={locale}
           />
         )}
       </div>
 
-      {/* Progress Indicator - Only visible during training */}
       {isTraining && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 text-xs text-muted-foreground">
           <span>
@@ -269,7 +304,7 @@ export function SchultePlayground({
           <div className="w-32 h-1 bg-secondary rounded-full overflow-hidden">
             <div
               className="h-full bg-primary transition-all duration-150"
-              style={{ width: `${(currentTarget / orderedContent.length) * 100}%` }}
+              style={{ width: `${orderedContent.length > 0 ? (currentTarget / orderedContent.length) * 100 : 0}%` }}
             />
           </div>
         </div>

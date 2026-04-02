@@ -7,6 +7,7 @@ import type {
   BestRecord,
   CustomPreset,
 } from '@/lib/schulte-types';
+import type { Language } from '@/lib/translations';
 
 const STORAGE_PREFIX = 'schulteTable.v1';
 
@@ -16,11 +17,21 @@ const defaultConfig: TrainingConfig = {
   timingMode: 'countup',
   countdownDuration: 60,
   markingMode: 'persistent',
+  allowMemory: false,
   customContent: [],
 };
 
+function normalizeConfig(config: Partial<TrainingConfig> | null): TrainingConfig {
+  return {
+    ...defaultConfig,
+    ...config,
+    customContent: Array.isArray(config?.customContent) ? config.customContent : [],
+    allowMemory: Boolean(config?.allowMemory),
+  };
+}
+
 function getConfigLabel(config: TrainingConfig): string {
-  const base = `${config.contentMode}-${config.gridSize}x${config.gridSize}-${config.timingMode}`;
+  const base = `${config.contentMode}-${config.gridSize}x${config.gridSize}-${config.timingMode}-${config.allowMemory ? 'memory' : 'direct'}`;
   if (config.timingMode === 'countdown') {
     return `${base}-${config.countdownDuration}s`;
   }
@@ -33,6 +44,7 @@ export function useSchulteStorage() {
   const [bestRecords, setBestRecords] = useState<Record<string, BestRecord>>({});
   const [presets, setPresets] = useState<CustomPreset[]>([]);
   const [customDraft, setCustomDraft] = useState<string>('');
+  const [locale, setLocale] = useState<Language>('en');
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Load from localStorage on mount
@@ -45,12 +57,16 @@ export function useSchulteStorage() {
       const storedBest = localStorage.getItem(`${STORAGE_PREFIX}.bestRecords`);
       const storedPresets = localStorage.getItem(`${STORAGE_PREFIX}.presets`);
       const storedDraft = localStorage.getItem(`${STORAGE_PREFIX}.customDraft`);
+      const storedLocale = localStorage.getItem(`${STORAGE_PREFIX}.locale`);
 
-      if (storedConfig) setConfig(JSON.parse(storedConfig));
+      if (storedConfig) setConfig(normalizeConfig(JSON.parse(storedConfig)));
       if (storedHistory) setHistory(JSON.parse(storedHistory));
       if (storedBest) setBestRecords(JSON.parse(storedBest));
       if (storedPresets) setPresets(JSON.parse(storedPresets));
       if (storedDraft) setCustomDraft(storedDraft);
+      if (storedLocale === 'en' || storedLocale === 'zh-CN') {
+        setLocale(storedLocale);
+      }
     } catch (e) {
       console.error('Failed to load from localStorage:', e);
     }
@@ -61,10 +77,15 @@ export function useSchulteStorage() {
   // Save config
   const updateConfig = useCallback((updates: Partial<TrainingConfig>) => {
     setConfig((prev) => {
-      const newConfig = { ...prev, ...updates };
+      const newConfig = normalizeConfig({ ...prev, ...updates });
       localStorage.setItem(`${STORAGE_PREFIX}.config`, JSON.stringify(newConfig));
       return newConfig;
     });
+  }, []);
+
+  const updateLocale = useCallback((value: Language) => {
+    setLocale(value);
+    localStorage.setItem(`${STORAGE_PREFIX}.locale`, value);
   }, []);
 
   // Save result
@@ -156,6 +177,8 @@ export function useSchulteStorage() {
   return {
     config,
     updateConfig,
+    locale,
+    updateLocale,
     history,
     saveResult,
     getFilteredHistory,

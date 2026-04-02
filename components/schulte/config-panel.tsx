@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -18,6 +19,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { getCopy, type Language } from '@/lib/translations';
 import type { TrainingConfig, ContentMode, TimingMode, MarkingMode, CustomPreset } from '@/lib/schulte-types';
 
 interface ConfigPanelProps {
@@ -26,9 +28,9 @@ interface ConfigPanelProps {
   presets: CustomPreset[];
   onSavePreset: (name: string, content: string[]) => void;
   onDeletePreset: (id: string) => void;
-  onLoadPreset: (preset: CustomPreset) => void;
   customDraft: string;
   onCustomDraftChange: (draft: string) => void;
+  locale: Language;
   disabled?: boolean;
 }
 
@@ -39,19 +41,27 @@ const gridSizeOptions = {
   custom: [2, 3, 4, 5, 6, 7, 8, 9, 10],
 };
 
+function formatTemplate(template: string, values: Record<string, string | number>): string {
+  return Object.entries(values).reduce(
+    (output, [key, value]) => output.replaceAll(`{${key}}`, String(value)),
+    template
+  );
+}
+
 export function ConfigPanel({
   config,
   onConfigChange,
   presets,
   onSavePreset,
   onDeletePreset,
-  onLoadPreset,
   customDraft,
   onCustomDraftChange,
+  locale,
   disabled,
 }: ConfigPanelProps) {
   const [presetName, setPresetName] = useState('');
   const [customOpen, setCustomOpen] = useState(config.contentMode === 'custom');
+  const t = getCopy(locale);
 
   const maxGridSize = gridSizeOptions[config.contentMode];
   const totalCells = config.gridSize * config.gridSize;
@@ -87,19 +97,19 @@ export function ConfigPanel({
 
   const handleLoadPreset = (preset: CustomPreset) => {
     onCustomDraftChange(preset.content.join('\n'));
-    onConfigChange({ customContent: preset.content });
-    
-    // Auto-infer grid size if perfect square
+
     const count = preset.content.length;
     const sqrt = Math.sqrt(count);
     if (Number.isInteger(sqrt) && sqrt >= 2 && sqrt <= 10) {
-      onConfigChange({ 
+      onConfigChange({
         contentMode: 'custom',
-        gridSize: sqrt, 
-        customContent: preset.content 
+        gridSize: sqrt,
+        customContent: preset.content,
       });
+      return;
     }
-    onLoadPreset(preset);
+
+    onConfigChange({ contentMode: 'custom', customContent: preset.content });
   };
 
   const customContentLines = customDraft
@@ -111,9 +121,8 @@ export function ConfigPanel({
 
   return (
     <div className="space-y-6">
-      {/* Content Mode */}
       <div className="space-y-2">
-        <Label className="text-sm text-muted-foreground">Content Mode</Label>
+        <Label className="text-sm text-muted-foreground">{t.config.contentMode}</Label>
         <Select
           value={config.contentMode}
           onValueChange={(v) => handleContentModeChange(v as ContentMode)}
@@ -123,22 +132,21 @@ export function ConfigPanel({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="numbers">Numbers</SelectItem>
-            <SelectItem value="uppercase">Uppercase Letters</SelectItem>
-            <SelectItem value="lowercase">Lowercase Letters</SelectItem>
-            <SelectItem value="custom">Custom Content</SelectItem>
+            <SelectItem value="numbers">{t.config.numbers}</SelectItem>
+            <SelectItem value="uppercase">{t.config.uppercase}</SelectItem>
+            <SelectItem value="lowercase">{t.config.lowercase}</SelectItem>
+            <SelectItem value="custom">{t.config.custom}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {/* Grid Size */}
       <div className="space-y-2">
         <Label className="text-sm text-muted-foreground">
-          Grid Size ({config.gridSize}×{config.gridSize} = {totalCells} cells)
+          {t.config.gridSize} ({config.gridSize}×{config.gridSize} = {totalCells} {t.config.cells})
         </Label>
         <Select
           value={String(config.gridSize)}
-          onValueChange={(v) => onConfigChange({ gridSize: parseInt(v) })}
+          onValueChange={(v) => onConfigChange({ gridSize: parseInt(v, 10) })}
           disabled={disabled}
         >
           <SelectTrigger className="w-full">
@@ -154,9 +162,8 @@ export function ConfigPanel({
         </Select>
       </div>
 
-      {/* Timing Mode */}
       <div className="space-y-2">
-        <Label className="text-sm text-muted-foreground">Timing Mode</Label>
+        <Label className="text-sm text-muted-foreground">{t.config.timingMode}</Label>
         <Select
           value={config.timingMode}
           onValueChange={(v) => onConfigChange({ timingMode: v as TimingMode })}
@@ -166,36 +173,36 @@ export function ConfigPanel({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="countup">Count Up</SelectItem>
-            <SelectItem value="countdown">Countdown</SelectItem>
+            <SelectItem value="countup">{t.config.countUp}</SelectItem>
+            <SelectItem value="countdown">{t.config.countdown}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {/* Countdown Duration */}
       {config.timingMode === 'countdown' && (
         <div className="space-y-2">
-          <Label className="text-sm text-muted-foreground">Countdown Duration</Label>
+          <Label className="text-sm text-muted-foreground">{t.config.countdownDuration}</Label>
           <Select
             value={String(config.countdownDuration)}
-            onValueChange={(v) => onConfigChange({ countdownDuration: parseInt(v) })}
+            onValueChange={(v) => onConfigChange({ countdownDuration: parseInt(v, 10) })}
             disabled={disabled}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="30">30 seconds</SelectItem>
-              <SelectItem value="60">60 seconds</SelectItem>
-              <SelectItem value="120">120 seconds</SelectItem>
+              {[30, 60, 120].map((value) => (
+                <SelectItem key={value} value={String(value)}>
+                  {value} {t.config.seconds}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
       )}
 
-      {/* Marking Mode */}
       <div className="space-y-2">
-        <Label className="text-sm text-muted-foreground">Marking Mode</Label>
+        <Label className="text-sm text-muted-foreground">{t.config.markingMode}</Label>
         <Select
           value={config.markingMode}
           onValueChange={(v) => onConfigChange({ markingMode: v as MarkingMode })}
@@ -205,28 +212,38 @@ export function ConfigPanel({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="persistent">Persistent Mark</SelectItem>
-            <SelectItem value="latest">Latest Only</SelectItem>
+            <SelectItem value="persistent">{t.config.persistentMark}</SelectItem>
+            <SelectItem value="latest">{t.config.latestOnly}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {/* Custom Content Section */}
+      <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4">
+        <div className="space-y-1">
+          <div className="font-medium">{t.config.memorizationMode}</div>
+          <p className="text-sm text-muted-foreground">{t.config.memorizationDescription}</p>
+        </div>
+        <Switch
+          checked={config.allowMemory}
+          onCheckedChange={(checked) => onConfigChange({ allowMemory: checked })}
+          disabled={disabled}
+        />
+      </div>
+
       {config.contentMode === 'custom' && (
         <Collapsible open={customOpen} onOpenChange={setCustomOpen}>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" className="w-full justify-between" disabled={disabled}>
-              <span>Custom Content</span>
+              <span>{t.config.customContent}</span>
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${customOpen ? 'rotate-180' : ''}`}
               />
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-4 pt-4">
-            {/* Preset Loader */}
             {presets.length > 0 && (
               <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground">Load Preset</Label>
+                <Label className="text-sm text-muted-foreground">{t.config.loadPreset}</Label>
                 <div className="flex flex-wrap gap-2">
                   {presets.map((preset) => (
                     <div key={preset.id} className="flex items-center gap-1">
@@ -255,15 +272,14 @@ export function ConfigPanel({
               </div>
             )}
 
-            {/* Content Editor */}
             <div className="space-y-2">
               <Label className="text-sm text-muted-foreground">
-                Content (one per line, need {totalCells} unique items)
+                {formatTemplate(t.config.contentHelp, { count: totalCells })}
               </Label>
               <Textarea
                 value={customDraft}
                 onChange={(e) => handleCustomContentChange(e.target.value)}
-                placeholder={`Enter ${totalCells} items, one per line...`}
+                placeholder={formatTemplate(t.config.contentPlaceholder, { count: totalCells })}
                 rows={6}
                 disabled={disabled}
                 className="font-mono text-sm"
@@ -276,20 +292,22 @@ export function ConfigPanel({
                       : 'text-muted-foreground'
                   }
                 >
-                  {customContentLines.length}/{totalCells} items
+                  {formatTemplate(t.config.itemCount, {
+                    current: customContentLines.length,
+                    total: totalCells,
+                  })}
                 </span>
                 {!customContentUnique && customContentLines.length > 0 && (
-                  <span className="text-destructive">Duplicates found!</span>
+                  <span className="text-destructive">{t.config.duplicatesFound}</span>
                 )}
               </div>
             </div>
 
-            {/* Save Preset */}
             <div className="flex items-center gap-2">
               <Input
                 value={presetName}
                 onChange={(e) => setPresetName(e.target.value)}
-                placeholder="Preset name..."
+                placeholder={t.config.presetName}
                 className="flex-1"
                 disabled={disabled}
               />
@@ -304,7 +322,7 @@ export function ConfigPanel({
                 }
               >
                 <Save className="w-4 h-4 mr-1" />
-                Save
+                {t.config.save}
               </Button>
             </div>
           </CollapsibleContent>

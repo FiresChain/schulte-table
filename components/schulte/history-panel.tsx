@@ -2,10 +2,12 @@
 
 import { useMemo } from 'react';
 import { Clock, AlertCircle, CheckCircle, XCircle, Trophy, Activity, Calendar, Timer } from 'lucide-react';
+import { getCopy, type Language } from '@/lib/translations';
 import type { TrainingResult } from '@/lib/schulte-types';
 
 interface HistoryPanelProps {
   history: TrainingResult[];
+  locale: Language;
 }
 
 function formatTime(seconds: number): string {
@@ -14,8 +16,8 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-function formatDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleString('en-US', {
+function formatDate(timestamp: number, locale: Language): string {
+  return new Date(timestamp).toLocaleString(locale === 'zh-CN' ? 'zh-CN' : 'en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -23,7 +25,8 @@ function formatDate(timestamp: number): string {
   });
 }
 
-export function HistoryPanel({ history }: HistoryPanelProps) {
+export function HistoryPanel({ history, locale }: HistoryPanelProps) {
+  const t = getCopy(locale);
   const stats = useMemo(() => {
     if (history.length === 0) return null;
 
@@ -34,7 +37,7 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
     const best = successRuns.length > 0
       ? Math.min(...successRuns.map((r) => r.elapsedTime))
       : null;
-    
+
     const average = successRuns.length > 0
       ? Math.round(successRuns.reduce((sum, r) => sum + r.elapsedTime, 0) / successRuns.length)
       : null;
@@ -53,21 +56,20 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
         <Activity className="w-12 h-12 mb-4 opacity-50" />
-        <p className="text-lg font-medium">No training records yet</p>
-        <p className="text-sm mt-1">Complete a training session to see your history</p>
+        <p className="text-lg font-medium">{t.history.emptyTitle}</p>
+        <p className="text-sm mt-1">{t.history.emptyDescription}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Summary Stats */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <Trophy className="w-4 h-4" />
-              <span>Best</span>
+              <span>{t.history.best}</span>
             </div>
             <p className="text-2xl font-mono font-bold text-primary">
               {stats.best !== null ? formatTime(stats.best) : '—'}
@@ -76,7 +78,7 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <Timer className="w-4 h-4" />
-              <span>Average</span>
+              <span>{t.history.average}</span>
             </div>
             <p className="text-2xl font-mono font-bold">
               {stats.average !== null ? formatTime(stats.average) : '—'}
@@ -85,14 +87,14 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <Calendar className="w-4 h-4" />
-              <span>Active Days</span>
+              <span>{t.history.activeDays}</span>
             </div>
             <p className="text-2xl font-mono font-bold">{stats.activeDays}</p>
           </div>
           <div className="bg-card border border-border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
               <XCircle className="w-4 h-4" />
-              <span>Timeouts</span>
+              <span>{t.history.timeouts}</span>
             </div>
             <p className="text-2xl font-mono font-bold text-destructive">
               {stats.timeoutCount}
@@ -101,9 +103,8 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
         </div>
       )}
 
-      {/* History List */}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium text-muted-foreground">Recent Sessions</h3>
+        <h3 className="text-sm font-medium text-muted-foreground">{t.history.recentSessions}</h3>
         <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2">
           {history.slice(0, 50).map((record) => (
             <div
@@ -118,10 +119,10 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
                 )}
                 <div>
                   <p className="text-sm font-medium">
-                    {record.isTimeout ? 'Timeout' : 'Completed'}
+                    {record.isTimeout ? t.history.timeout : t.history.completed}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDate(record.timestamp)}
+                    {formatDate(record.timestamp, locale)}
                   </p>
                 </div>
               </div>

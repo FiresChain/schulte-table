@@ -8,6 +8,7 @@ export interface TrainingConfig {
   timingMode: TimingMode;
   countdownDuration: number;
   markingMode: MarkingMode;
+  allowMemory: boolean;
   customContent: string[];
 }
 
@@ -49,7 +50,7 @@ export interface DailyStats {
   timeoutCount: number;
 }
 
-export type TrainingStatus = 'idle' | 'running' | 'completed' | 'timeout';
+export type TrainingStatus = 'idle' | 'memorizing' | 'running' | 'completed' | 'timeout';
 
 export interface CellState {
   value: string;

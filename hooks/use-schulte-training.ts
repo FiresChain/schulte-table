@@ -51,14 +51,38 @@ export function useSchulteTraining(config: TrainingConfig) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(0);
 
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const startTimer = useCallback(() => {
+    clearTimer();
+    startTimeRef.current = Date.now();
+
+    timerRef.current = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      setElapsedTime(elapsed);
+
+      if (config.timingMode === 'countdown') {
+        const remaining = Math.max(0, config.countdownDuration - elapsed);
+        setRemainingTime(remaining);
+        if (remaining === 0) {
+          setStatus('timeout');
+          clearTimer();
+        }
+      }
+    }, 100);
+  }, [clearTimer, config.countdownDuration, config.timingMode]);
+
   // Clear timer on unmount
   useEffect(() => {
     return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      clearTimer();
     };
-  }, []);
+  }, [clearTimer]);
 
   // Update remaining time when config changes
   useEffect(() => {
@@ -85,36 +109,30 @@ export function useSchulteTraining(config: TrainingConfig) {
     setErrorCount(0);
     setElapsedTime(0);
     setRemainingTime(config.countdownDuration);
-    setStatus('running');
+    setStatus(config.allowMemory ? 'memorizing' : 'running');
     setIsNewRecord(false);
-    startTimeRef.current = Date.now();
+    clearTimer();
+    startTimeRef.current = 0;
 
-    // Start timer
-    timerRef.current = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
-      setElapsedTime(elapsed);
-
-      if (config.timingMode === 'countdown') {
-        const remaining = Math.max(0, config.countdownDuration - elapsed);
-        setRemainingTime(remaining);
-        if (remaining === 0) {
-          setStatus('timeout');
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
-          }
-        }
-      }
-    }, 100);
-  }, [config]);
+    if (!config.allowMemory) {
+      startTimer();
+    }
+  }, [clearTimer, config, startTimer]);
 
   const handleCellClick = useCallback(
     (cellIndex: number) => {
-      if (status !== 'running') return;
+      if (status !== 'running' && status !== 'memorizing') return;
 
       const cell = cells[cellIndex];
       const expectedValue = orderedContent[currentTarget];
+      const shouldStartTimer = status === 'memorizing' && currentTarget === 0;
 
       if (cell.value === expectedValue) {
+        if (shouldStartTimer) {
+          startTimer();
+          setStatus('running');
+        }
+
         // Correct click
         setCells((prev) =>
           prev.map((c, i) => {
@@ -133,14 +151,14 @@ export function useSchulteTraining(config: TrainingConfig) {
 
         // Check if completed
         if (nextTarget >= orderedContent.length) {
-          const finalTime = Math.floor((Date.now() - startTimeRef.current) / 1000);
+          const finalTime = startTimeRef.current
+            ? Math.floor((Date.now() - startTimeRef.current) / 1000)
+            : 0;
           setElapsedTime(finalTime);
           setStatus('completed');
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
-          }
+          clearTimer();
         }
-      } else {
+      } else if (status === 'running') {
         // Wrong click
         setErrorCount((prev) => prev + 1);
         setCells((prev) =>
@@ -158,28 +176,34 @@ export function useSchulteTraining(config: TrainingConfig) {
         }, 300);
       }
     },
-    [status, cells, orderedContent, currentTarget, config.markingMode]
+    [status, cells, orderedContent, currentTarget, config.markingMode, startTimer, clearTimer]
   );
 
   const stopTraining = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-    }
-    setStatus('idle');
-  }, []);
-
-  const resetBoard = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-    }
+    clearTimer();
     setCells([]);
     setStatus('idle');
     setCurrentTarget(0);
     setErrorCount(0);
     setElapsedTime(0);
     setRemainingTime(config.countdownDuration);
+    setOrderedContent([]);
     setIsNewRecord(false);
-  }, [config.countdownDuration]);
+    startTimeRef.current = 0;
+  }, [clearTimer, config.countdownDuration]);
+
+  const resetBoard = useCallback(() => {
+    clearTimer();
+    setCells([]);
+    setStatus('idle');
+    setCurrentTarget(0);
+    setErrorCount(0);
+    setElapsedTime(0);
+    setRemainingTime(config.countdownDuration);
+    setOrderedContent([]);
+    setIsNewRecord(false);
+    startTimeRef.current = 0;
+  }, [clearTimer, config.countdownDuration]);
 
   const setNewRecord = useCallback((value: boolean) => {
     setIsNewRecord(value);

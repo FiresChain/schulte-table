@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import { useTheme } from 'next-themes';
 import {
   Sheet,
   SheetContent,
@@ -15,15 +16,20 @@ import { ConfigPanel } from '@/components/schulte/config-panel';
 import { HistoryPanel } from '@/components/schulte/history-panel';
 import { PlanPanel } from '@/components/schulte/plan-panel';
 import { useSchulteStorage } from '@/hooks/use-schulte-storage';
+import { getCopy } from '@/lib/translations';
 
 type SheetType = 'settings' | 'history' | 'plan' | null;
 
 export default function SchulteTablePage() {
   const [openSheet, setOpenSheet] = useState<SheetType>(null);
-  
+  const [isThemeReady, setIsThemeReady] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+
   const {
     config,
     updateConfig,
+    locale,
+    updateLocale,
     saveResult,
     getFilteredHistory,
     getCurrentBest,
@@ -36,9 +42,14 @@ export default function SchulteTablePage() {
     getConfigLabel,
   } = useSchulteStorage();
 
+  const t = getCopy(locale);
   const filteredHistory = getFilteredHistory();
   const currentBest = getCurrentBest();
   const configLabel = getConfigLabel();
+
+  useEffect(() => {
+    setIsThemeReady(true);
+  }, []);
 
   const handleSaveResult = useCallback(
     (result: Parameters<typeof saveResult>[0]) => {
@@ -47,12 +58,20 @@ export default function SchulteTablePage() {
     [saveResult]
   );
 
+  const toggleTheme = useCallback(() => {
+    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+  }, [resolvedTheme, setTheme]);
+
+  const toggleLanguage = useCallback(() => {
+    updateLocale(locale === 'en' ? 'zh-CN' : 'en');
+  }, [locale, updateLocale]);
+
   if (!isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-muted-foreground text-sm">Loading...</p>
+          <p className="text-muted-foreground text-sm">{t.page.loading}</p>
         </div>
       </div>
     );
@@ -60,7 +79,6 @@ export default function SchulteTablePage() {
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Main Training Playground */}
       <SchultePlayground
         config={config}
         currentBest={currentBest}
@@ -70,16 +88,17 @@ export default function SchulteTablePage() {
         onOpenPlan={() => setOpenSheet('plan')}
         configLabel={configLabel}
         totalRuns={filteredHistory.length}
+        locale={locale}
+        theme={isThemeReady && resolvedTheme === 'dark' ? 'dark' : 'light'}
+        onToggleTheme={toggleTheme}
+        onToggleLanguage={toggleLanguage}
       />
 
-      {/* Settings Sheet */}
       <Sheet open={openSheet === 'settings'} onOpenChange={(open) => setOpenSheet(open ? 'settings' : null)}>
         <SheetContent side="right" className="w-full sm:max-w-md">
           <SheetHeader>
-            <SheetTitle>Training Settings</SheetTitle>
-            <SheetDescription>
-              Configure your Schulte table training parameters
-            </SheetDescription>
+            <SheetTitle>{t.page.settingsTitle}</SheetTitle>
+            <SheetDescription>{t.page.settingsDescription}</SheetDescription>
           </SheetHeader>
           <ScrollArea className="flex-1 pr-4">
             <div className="py-4">
@@ -89,7 +108,7 @@ export default function SchulteTablePage() {
                 presets={presets}
                 onSavePreset={savePreset}
                 onDeletePreset={deletePreset}
-                onLoadPreset={() => {}}
+                locale={locale}
                 customDraft={customDraft}
                 onCustomDraftChange={updateCustomDraft}
               />
@@ -98,28 +117,27 @@ export default function SchulteTablePage() {
         </SheetContent>
       </Sheet>
 
-      {/* History & Plan Sheet */}
       <Sheet open={openSheet === 'history' || openSheet === 'plan'} onOpenChange={(open) => setOpenSheet(open ? openSheet : null)}>
         <SheetContent side="right" className="w-full sm:max-w-lg">
           <Tabs defaultValue={openSheet === 'plan' ? 'plan' : 'history'} className="flex flex-col h-full">
             <SheetHeader className="pb-0">
               <div className="flex items-center justify-between">
                 <TabsList className="grid grid-cols-2 w-fit">
-                  <TabsTrigger value="history">History</TabsTrigger>
-                  <TabsTrigger value="plan">Analytics</TabsTrigger>
+                  <TabsTrigger value="history">{t.page.historyTab}</TabsTrigger>
+                  <TabsTrigger value="plan">{t.page.analyticsTab}</TabsTrigger>
                 </TabsList>
               </div>
               <SheetDescription className="text-xs">
-                Viewing data for: <span className="font-mono text-foreground">{configLabel}</span>
+                {t.page.viewingDataFor}: <span className="font-mono text-foreground">{configLabel}</span>
               </SheetDescription>
             </SheetHeader>
 
             <ScrollArea className="flex-1">
               <TabsContent value="history" className="p-4 mt-0">
-                <HistoryPanel history={filteredHistory} />
+                <HistoryPanel history={filteredHistory} locale={locale} />
               </TabsContent>
               <TabsContent value="plan" className="p-4 mt-0">
-                <PlanPanel history={filteredHistory} />
+                <PlanPanel history={filteredHistory} locale={locale} />
               </TabsContent>
             </ScrollArea>
           </Tabs>
