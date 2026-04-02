@@ -39,6 +39,8 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Build static site
+        env:
+          PAGES_BASE_PATH: /${{ github.event.repository.name }}
         run: npm run build
 
       - name: Upload Pages artifact
