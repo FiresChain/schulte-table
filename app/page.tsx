@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -49,13 +47,6 @@ export default function SchulteTablePage() {
     [saveResult]
   );
 
-  const handleLoadPreset = useCallback(
-    (preset: { id: string; name: string; content: string[] }) => {
-      // Preset loading is handled in ConfigPanel
-    },
-    []
-  );
-
   if (!isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -98,7 +89,7 @@ export default function SchulteTablePage() {
                 presets={presets}
                 onSavePreset={savePreset}
                 onDeletePreset={deletePreset}
-                onLoadPreset={handleLoadPreset}
+                onLoadPreset={() => {}}
                 customDraft={customDraft}
                 onCustomDraftChange={updateCustomDraft}
               />

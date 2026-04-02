@@ -13,4 +13,13 @@ next.user-config.*
 # Common ignores
 node_modules
 .next/
+.serena/
+.turbo/
+coverage/
+dist/
+.eslintcache
+*.log
+*.tsbuildinfo
+.vscode/
+.idea/
 .DS_Store
